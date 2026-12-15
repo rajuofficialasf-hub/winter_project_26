@@ -54,6 +54,7 @@ export function toRow(sub: Submission) {
   return {
     kobo_id: koboId,
     submitted_at: parseTime(sub._submission_time),
+    source: sub._xform_id_string ? String(sub._xform_id_string) : null, // কোন ফর্ম থেকে এসেছে
     ...f,
     spot_code_norm: normSpot(f.spot_code),
     volunteer_mobile_norm: normMobile(f.volunteer_mobile),

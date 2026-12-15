@@ -14,21 +14,32 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Call kobo-sync until done
+      - name: Call kobo-sync for every form until done
         env:
           URL: ${{ secrets.SUPABASE_URL }}/functions/v1/kobo-sync
           SECRET: ${{ secrets.SYNC_SECRET }}
           FULL: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 21 * * *') || inputs.full == true }}
+          # Kobo ফর্মের কোড (গোপন নয়)। নতুন ফর্ম হলে এখানে স্পেস দিয়ে যোগ করুন,
+          # আর Supabase-এর KOBO_ASSET_UID সিক্রেটেও কমা দিয়ে যোগ করুন।
+          ASSETS: "aiRfGvCRKMkVqEEm39y3Am"
         run: |
-          cursor=""
-          run_start=""
-          for i in $(seq 1 40); do
-            body=$(jq -n --argjson full "$FULL" --arg cursor "$cursor" --arg run_start "$run_start" \
-              '{full:$full, cursor:$cursor, run_start:$run_start}')
-            resp=$(curl -fsS -X POST "$URL" -H "x-sync-secret: $SECRET" -H "content-type: application/json" -d "$body")
-            echo "$resp" | jq -c 'del(.next)'
-            [ "$(echo "$resp" | jq -r '.done')" = "true" ] && exit 0
-            cursor=$(echo "$resp" | jq -r '.next')
-            run_start=$(echo "$resp" | jq -r '.run_start // ""')
+          failed=0
+          for asset in $ASSETS; do
+            echo "== $asset"
+            cursor=""
+            run_start=""
+            finished=0
+            for i in $(seq 1 40); do
+              body=$(jq -n --arg asset "$asset" --argjson full "$FULL" --arg cursor "$cursor" --arg run_start "$run_start" \
+                '{asset:$asset, full:$full, cursor:$cursor, run_start:$run_start}')
+              if ! resp=$(curl -fsS -X POST "$URL" -H "x-sync-secret: $SECRET" -H "content-type: application/json" -d "$body"); then
+                echo "অনুরোধ ব্যর্থ: $asset" >&2; failed=1; break
+              fi
+              echo "$resp" | jq -c 'del(.next)'
+              if [ "$(echo "$resp" | jq -r '.done')" = "true" ]; then finished=1; break; fi
+              cursor=$(echo "$resp" | jq -r '.next')
+              run_start=$(echo "$resp" | jq -r '.run_start // ""')
+            done
+            if [ "$finished" != "1" ]; then echo "সময় শেষ বা ব্যর্থ, পরের রানে বাকিটা হবে: $asset" >&2; fi
           done
-          echo "সময় শেষ, পরের রানে বাকিটা হবে" >&2
+          exit $failed
