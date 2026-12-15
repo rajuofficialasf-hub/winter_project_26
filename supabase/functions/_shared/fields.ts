@@ -1,4 +1,4 @@
-import { normMobile, normSpot } from "./normalize.ts";
+import { normMobile, normMobiles, normSpot } from "./normalize.ts";
 
 /**
  * এখানে বাম পাশের নামগুলো টেবিলের কলাম, ডান পাশের তালিকায় Kobo ফর্মের
@@ -47,6 +47,7 @@ export function toRow(sub: Submission) {
   const koboId = Number(sub._id);
   if (!Number.isFinite(koboId)) return null;
 
+  const volMobiles = normMobiles(pick(sub, FIELD_MAP.volunteer_mobile));
   const f = Object.fromEntries(
     Object.entries(FIELD_MAP).map(([col, names]) => [col, pick(sub, names)]),
   ) as Record<keyof typeof FIELD_MAP, string | null>;
@@ -57,7 +58,8 @@ export function toRow(sub: Submission) {
     source: sub._xform_id_string ? String(sub._xform_id_string) : null, // কোন ফর্ম থেকে এসেছে
     ...f,
     spot_code_norm: normSpot(f.spot_code),
-    volunteer_mobile_norm: normMobile(f.volunteer_mobile),
+    volunteer_mobile_norm: volMobiles[0] ?? normMobile(f.volunteer_mobile),
+    volunteer_mobiles_norm: volMobiles,
     raw: sub,
     synced_at: new Date().toISOString(),
   };

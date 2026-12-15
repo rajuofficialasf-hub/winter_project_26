@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
           "beneficiary_name, father_name, beneficiary_mobile, union_name, village",
       )
       .eq("spot_code_norm", spot)
-      .eq("volunteer_mobile_norm", mobile)
+      .contains("volunteer_mobiles_norm", [mobile])
       .order("submitted_at", { ascending: true, nullsFirst: false })
       .order("kobo_id", { ascending: true })
       .range(from, from + PAGE - 1);

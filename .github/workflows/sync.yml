@@ -21,7 +21,7 @@ jobs:
           FULL: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 21 * * *') || inputs.full == true }}
           # Kobo ফর্মের কোড (গোপন নয়)। নতুন ফর্ম হলে এখানে স্পেস দিয়ে যোগ করুন,
           # আর Supabase-এর KOBO_ASSET_UID সিক্রেটেও কমা দিয়ে যোগ করুন।
-          ASSETS: "aiRfGvCRKMkVqEEm39y3Am"
+          ASSETS: "aiRfGvCRKMkVqEEm39y3Am a7kMYdWn6XWXAcmVdA2P8g"
         run: |
           failed=0
           for asset in $ASSETS; do
